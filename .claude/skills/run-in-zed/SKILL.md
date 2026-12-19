@@ -67,7 +67,14 @@ Zed's Linux keys, through `zed.sh keys`
 | Go to definition | `$Z keys -k F12` |
 | Open a file / switch tab | `$Z keys -M ctrl p -m ctrl`, `$Z type prices.xspec`, `$Z keys -k Return` |
 | Command palette | `$Z keys -M ctrl -M shift p -m shift -m ctrl` then `$Z type …` |
+| Completion | `$Z keys -M ctrl -k space -m ctrl` |
+| Undo | `$Z keys -M ctrl z -m ctrl` |
+| Reload the file from disk | command palette, `editor: reload file` |
 | Close a popup | `$Z keys -k Escape` |
+
+**Every plain argument to `wtype` is typed as text.** Name keys with `-k`:
+`-M ctrl space -m ctrl` types ctrl+s, ctrl+p, ctrl+a, ctrl+c and ctrl+e, and the
+ctrl+s **saves the file**. Single letters (`-M ctrl g`) are fine.
 
 Wait 0.5 to 1 s between steps, and about 2 s before you take a screenshot of hover
 or completion results.
@@ -88,6 +95,33 @@ Things to check in `prices.xspec`:
   `cd examples && xspec-runner --scenario-at src/test/xspec/prices.xspec:13 | grep failed`
   should print `src/test/xspec/prices.xspec:19:7: failed: …`.
 
+### Completion
+
+Completion needs edits. Autosave is off, so don't save them, and put the file
+back when you're done (see below). In `prices.xspec`:
+
+- **Functions in `x:call/@function`**: go to 7:27 (just after `p:`), press
+  Delete 8 times to remove `with-vat`, then ctrl+space. Expect `p:format` and
+  `p:with-vat` with their signatures, and a doc panel with the comment and
+  `prices.xsl:14`. Press Down and Return to choose `p:with-vat`, which puts
+  the line back.
+- **Elements**: go to 10:16 (the end of `</x:call>`), press Return, and type `<`.
+  The list opens without ctrl+space: `x:call`, `x:context`, `x:expect`, … with
+  each element's documentation and attributes beside it.
+- **Attributes**: type `x:expect` and press Return. That inserts
+  `<x:expect label=""` with the cursor inside the quotes. Press Escape and End,
+  then type a space and `s`. Expect `select`, `as`, `result-type` and `test`,
+  without `label`, which is already there. A bare space or ctrl+space after the
+  space shows nothing: type the first letter.
+
+The grey one-line preview above the menu (with "Alt") is Zed's AI edit
+prediction, not the language server.
+
+**Put the file back**: undo (25 × ctrl+z covers the steps above), then check
+`git status --short examples/`. If a file was saved by mistake, run
+`git checkout -- FILE` and then **editor: reload file**, so the buffer matches
+the disk and the tab shows no dot.
+
 `order.xspec` (Schematron) and `strings.xspec` (XQuery) cover the other kinds of
 tests.
 
@@ -105,7 +139,7 @@ llama.cpp connection errors.
 
 ## 5. Clean up
 
-Running tasks writes `examples/target/` (gitignored). Close the window with
+Running tasks writes `examples/target/` (gitignored). `git status` should show nothing else. Close the window with
 `$Z close` only if the user doesn't want to look at it. Leaving it open is fine.
 
 ## Pitfalls

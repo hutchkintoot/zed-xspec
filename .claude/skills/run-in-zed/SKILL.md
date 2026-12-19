@@ -39,6 +39,14 @@ after the wasm was built, Zed has to rebuild it. Ask the user to run **zed:
 install dev extension** on the repo, or **zed: rebuild dev extension** (from the
 Extensions page). This can't be done from the command line.
 
+The extension downloads the latest xspec-tools release once per Zed session and
+keeps it until Zed quits. **editor: restart language server** reuses the same jar.
+To pick up a new release, quit Zed with **zed: quit** from the command palette
+(there is no restart command), start it again with `zeditor`, and check the jar in
+the `[lsp] starting language server process` line of the log. Zed restores its
+windows and unsaved changes, but not always every window: tell the user what you
+did. Restarting closes every Zed window, so do it only when the user asks.
+
 ## 2. Open the examples
 
 ```bash
@@ -109,10 +117,12 @@ back when you're done (see below). In `prices.xspec`:
   The list opens without ctrl+space: `x:call`, `x:context`, `x:expect`, … with
   each element's documentation and attributes beside it.
 - **Attributes**: type `x:expect` and press Return. That inserts
-  `<x:expect label=""` with the cursor inside the quotes. Press Escape and End,
-  then type a space and `s`. Expect `select`, `as`, `result-type` and `test`,
-  without `label`, which is already there. A bare space or ctrl+space after the
-  space shows nothing: type the first letter.
+  `<x:expect label=""` with the cursor inside the quotes. Type `a`, press Escape
+  and End, then type a space. The menu opens by itself with the 8 other
+  attributes (`as`, `expand-text`, `href`, `pending`, `port`, `result-type`,
+  `select`, `test`), without `label`, which is already there. This tag has no `>`
+  yet: before xspec-tools 0.10.1 the menu stayed empty here until a letter was
+  typed (xslt-tools#13).
 
 The grey one-line preview above the menu (with "Alt") is Zed's AI edit
 prediction, not the language server.
@@ -151,6 +161,8 @@ Running tasks writes `examples/target/` (gitignored). `git status` should show n
 
 - `ctrl-alt--` (go back) did nothing here. Switch files with `ctrl-p` instead.
 - The window may be floating at a small size. Screenshots follow its current
-  geometry, so they still work.
+  geometry, so they still work. Focusing a floating window leaves it under other
+  windows, and the screenshot then shows them: `zed.sh` brings it to the top
+  each time it focuses it.
 - Don't use `--user-data-dir` for a separate Zed: it starts without the dev
   extension, and installing one needs the UI.

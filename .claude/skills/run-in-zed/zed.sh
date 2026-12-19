@@ -41,6 +41,8 @@ window() {
 focus() {
   local w; w=$(window)
   dispatch "hl.dsp.focus({ window = \"address:$w\" })" focuswindow "address:$w" || true
+  # Focus alone leaves a floating window under others, and the screenshot would show them.
+  dispatch "hl.dsp.window.bring_to_top()" bringactivetotop || true
   sleep 0.3
   # Never send keys to a window that is not ours.
   [[ $(hyprctl activewindow -j) == *"\"$w\""* ]] || { echo "window $w did not take focus" >&2; exit 1; }

@@ -66,17 +66,18 @@ The ▶ in the gutter (or **task: spawn**) offers:
 
 Each failed expectation is printed as `path:line:col: failed: …`, which Zed's terminal links to the `x:expect`. When a run ends, the language server also shows its failures in the editor, on their `x:expect`. It reads them from the JUnit reports in `target/xspec-reports/junit`, so runs of `mvn verify` show up the same way.
 
-These tasks run the `xspec-runner` command. Install either:
+These tasks run the `xspec-runner` command, so one of these must be on the `PATH`, at version 0.10.0 or later (`xspec-runner --version` tells). Install one only:
 
-- the launcher, which uses the jar the extension downloaded, so it follows the extension's updates:
+- **The launcher**, a small script that runs the jar the extension downloaded, so it follows the extension's updates:
 
   ```sh
-  curl -fsSL -o ~/.local/bin/xspec-runner https://github.com/hutchkintoot/xspec-runner-maven-plugin/releases/latest/download/xspec-runner
-  chmod +x ~/.local/bin/xspec-runner
+  curl -fsSL -o /tmp/xspec-runner https://github.com/hutchkintoot/xspec-runner-maven-plugin/releases/latest/download/xspec-runner
+  chmod +x /tmp/xspec-runner
+  mv /tmp/xspec-runner ~/.local/bin/xspec-runner
   ```
 
-  `~/.local/bin` must be on the `PATH`. It works once the extension has downloaded the jar, which happens the first time Zed opens an XSpec file. `XSPEC_TOOLS_JAR` points it at another jar.
-- or the [command-line zip](https://github.com/hutchkintoot/xspec-runner-maven-plugin#command-line) (0.10.0 or later for running a single scenario), with its `bin` folder on the `PATH`.
+  `~/.local/bin` must be on the `PATH`. The `mv` replaces an older `xspec-runner` there, including a link to a command-line install, without changing what the link pointed to. The launcher works once the extension has downloaded the jar, which happens the first time Zed opens an XSpec file. `XSPEC_TOOLS_JAR` points it at another jar.
+- **Or the [command-line zip](https://github.com/hutchkintoot/xspec-runner-maven-plugin#command-line)**, if you use the runner outside Zed too: unzip it and put its `bin` folder on the `PATH` (or link `bin/xspec-runner` into `~/.local/bin`). It provides `xspec-runner` itself and needs no launcher. With a version older than 0.10.0, running a file works, but running a single scenario fails, and failures are not printed as links.
 
 The tasks run in the worktree's root, which the runner takes as the project folder. To run with other options (coverage, catalogs, an initializer), add a task of your own to `.zed/tasks.json`, for example:
 

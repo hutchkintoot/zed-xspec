@@ -1,0 +1,30 @@
+[
+  {
+    "label": "XSpec: run $ZED_FILENAME",
+    "command": "xspec-runner",
+    "args": ["$ZED_FILE"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["xspec-file"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "XSpec: run the scenario at $ZED_FILENAME:$ZED_ROW",
+    "command": "xspec-runner",
+    "args": ["--scenario-at", "$ZED_FILE:$ZED_ROW"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "tags": ["xspec-scenario"],
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "XSpec: run all tests",
+    "command": "xspec-runner",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  }
+]

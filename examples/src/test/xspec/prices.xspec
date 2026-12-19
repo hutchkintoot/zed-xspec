@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec" xmlns:p="urn:example:prices"
+               stylesheet="../../main/xsl/prices.xsl">
+
+  <x:scenario label="VAT">
+    <x:scenario label="at 25 %">
+      <x:call function="p:with-vat">
+        <x:param select="100"/>
+        <x:param select="0.25"/>
+      </x:call>
+      <x:expect label="adds a quarter" select="125"/>
+    </x:scenario>
+    <x:scenario label="at 12 % on an odd price">
+      <x:call function="p:with-vat">
+        <x:param select="9.99"/>
+        <x:param select="0.12"/>
+      </x:call>
+      <!-- Fails on purpose: 9.99 × 1.12 is 11.1888, rounded to 11.19 -->
+      <x:expect label="rounds to cents" select="11.18"/>
+    </x:scenario>
+  </x:scenario>
+
+  <x:scenario label="formatting">
+    <x:call function="p:format">
+      <x:param select="1234.5"/>
+    </x:call>
+    <x:expect label="uses Swedish separators" select="'1 234,50 kr'"/>
+  </x:scenario>
+
+  <x:scenario label="an item">
+    <x:context>
+      <item price="80"/>
+    </x:context>
+    <x:expect label="is listed with VAT">
+      <li>100,00 kr</li>
+    </x:expect>
+  </x:scenario>
+
+  <x:scenario label="the heading">
+    <x:call template="heading">
+      <x:param name="text" select="'Prices'"/>
+    </x:call>
+    <x:expect label="is an h1">
+      <h1>Prices</h1>
+    </x:expect>
+  </x:scenario>
+</x:description>

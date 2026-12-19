@@ -1,0 +1,15 @@
+name = "XSpec"
+grammar = "xml"
+path_suffixes = ["xspec"]
+block_comment = ["<!-- ", " -->"]
+word_characters = ["-", ":", "."]
+autoclose_before = ">\"')]}"
+tab_size = 2
+brackets = [
+  { start = "<", end = ">", close = false, newline = true },
+  { start = "\"", end = "\"", close = true, newline = false, not_in = ["string", "comment"] },
+  { start = "'", end = "'", close = false, newline = false, not_in = ["comment"] },
+  { start = "(", end = ")", close = true, newline = false },
+  { start = "[", end = "]", close = true, newline = false },
+  { start = "{", end = "}", close = true, newline = false },
+]

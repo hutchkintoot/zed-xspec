@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec"
+               schematron="../../main/schematron/order.sch">
+
+  <x:scenario label="a good order">
+    <x:context>
+      <order><line quantity="2"/></order>
+    </x:context>
+    <x:expect-valid/>
+  </x:scenario>
+
+  <x:scenario label="an empty order">
+    <x:context>
+      <order/>
+    </x:context>
+    <x:expect-assert id="has-lines" label="needs a line"/>
+  </x:scenario>
+
+  <x:scenario label="a line without quantity">
+    <x:context>
+      <order><line quantity="0"/></order>
+    </x:context>
+    <x:expect-assert id="positive-quantity" label="is reported"/>
+  </x:scenario>
+</x:description>

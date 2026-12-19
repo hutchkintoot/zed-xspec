@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:description xmlns:x="http://www.jenitennison.com/xslt/xspec" xmlns:s="urn:example:strings"
+               query="urn:example:strings" query-at="../../main/xquery/strings.xqm">
+
+  <x:scenario label="words">
+    <x:call function="s:words">
+      <x:param select="'Hello, small world!'"/>
+    </x:call>
+    <x:expect label="drops the punctuation" select="'Hello', 'small', 'world'"/>
+  </x:scenario>
+
+  <x:scenario label="capitalize">
+    <x:call function="s:capitalize">
+      <x:param select="'xspec'"/>
+    </x:call>
+    <x:expect label="upper-cases the first letter" select="'Xspec'"/>
+  </x:scenario>
+</x:description>

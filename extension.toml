@@ -1,0 +1,20 @@
+id = "xspec"
+name = "XSpec"
+version = "0.1.0"
+schema_version = 1
+authors = ["hutchkintoot"]
+description = "XSpec tests for XSLT, XQuery and Schematron: validation, completion, navigation into the code under test, failures inline, and run tasks per file or scenario."
+repository = "https://github.com/hutchkintoot/zed-xspec"
+
+# Same grammar and revision as the XML and XSLT extensions.
+[grammars.xml]
+repository = "https://github.com/tree-sitter-grammars/tree-sitter-xml"
+rev = "5000ae8f22d11fbe93939b05c1e37cf21117162d"
+path = "xml"
+
+[language_servers.xspec-ls]
+name = "XSpec Language Server"
+languages = ["XSpec"]
+
+[language_servers.xspec-ls.language_ids]
+XSpec = "xspec"

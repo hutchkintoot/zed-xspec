@@ -2,9 +2,9 @@
 
 Write and run [XSpec](https://github.com/xspec/xspec) tests for XSLT, XQuery and Schematron in [Zed](https://zed.dev).
 
-This extension adds the XSpec language to Zed (`.xspec` files), with highlighting, an outline, a language server and run tasks. The language server is **[xspec-tools](https://github.com/hutchkintoot/xspec-tools)**, which checks tests with the same code as the [XSpec runner](https://github.com/hutchkintoot/xspec-runner-maven-plugin)'s Maven plugin and `xspec-runner` command. The extension downloads it from xspec-tools' latest release. The run tasks use the `xspec-runner` command.
+This extension adds the XSpec language to Zed (`.xspec` files), with highlighting, an outline, a language server and run tasks. The language server is **[xspec-tools](https://github.com/hutchkintoot/xspec-tools)**, which checks tests with the same code as the [XSpec runner](https://github.com/hutchkintoot/xspec-runner)'s Maven plugin and `xspec-runner` command. The extension downloads it from xspec-tools' latest release. The run tasks use the `xspec-runner` command.
 
-The [manual](docs/manual.md) walks through every feature with the sample project in [`examples/`](examples).
+The [manual](docs/manual.md) walks through every feature with screenshots, using the sample project in [`examples/`](examples).
 
 ## Requirements
 
@@ -13,10 +13,7 @@ The [manual](docs/manual.md) walks through every feature with the sample project
 
 ## Install
 
-Until it's in Zed's extension registry, install it as a dev extension. You need Rust installed with rustup, which Zed uses to compile dev extensions, and Zed must be restarted after installing Rust so it finds `cargo`.
-
-1. Clone this repository.
-2. In Zed, run **zed: install dev extension** from the command palette and choose the clone.
+In Zed, open the Extensions page (**zed: extensions** in the command palette), search for **XSpec** and install it. To work on the extension itself, see [Development](#development).
 
 The language server is downloaded from [xspec-tools' releases](https://github.com/hutchkintoot/xspec-tools/releases) the first time Zed opens an XSpec file. Offline on first use, build the jar (`./mvnw package -DskipTests` in a clone of xspec-tools, on Java 21) and point the `jar` setting at it.
 
@@ -66,7 +63,7 @@ The ▶ in the gutter (or **task: spawn**) offers:
 
 Each failed expectation is printed as `path:line:col: failed: …`, which Zed's terminal links to the `x:expect`. When a run ends, the language server also shows its failures in the editor, on their `x:expect`. It reads them from the JUnit reports in `target/xspec-reports/junit`, so runs of `mvn verify` show up the same way.
 
-These tasks run the `xspec-runner` command from the XSpec runner's [command-line zip](https://github.com/hutchkintoot/xspec-runner-maven-plugin#command-line), version 0.10.0 or later (`xspec-runner --version` tells). Download `xspec-runner-VERSION.zip` from its [latest release](https://github.com/hutchkintoot/xspec-runner-maven-plugin/releases/latest), unzip it, and put its `bin` folder on the `PATH`, or link `bin/xspec-runner` into `~/.local/bin`. If the command is missing, the task's terminal reports that `xspec-runner` was not found.
+These tasks run the `xspec-runner` command from the XSpec runner's [command-line zip](https://github.com/hutchkintoot/xspec-runner#command-line), version 0.10.0 or later (`xspec-runner --version` tells). Download `xspec-runner-VERSION.zip` from its [latest release](https://github.com/hutchkintoot/xspec-runner/releases/latest), unzip it, and put its `bin` folder on the `PATH`, or link `bin/xspec-runner` into `~/.local/bin`. If the command is missing, the task's terminal reports that `xspec-runner` was not found.
 
 **If you installed the launcher** that extension 0.1.0 suggested (a small `xspec-runner` script that ran the downloaded jar): replace it with the command-line zip. From extension 0.2.0 the downloaded jar, xspec-tools 0.12.0 or later, is only the language server, so the launcher prints a usage message instead of running tests. Remove it with `rm ~/.local/bin/xspec-runner` (if that is where you put it), then install the zip as above.
 
@@ -85,6 +82,26 @@ The tasks run in the worktree's root, which the runner takes as the project fold
 
 `xspec-runner --help` lists every option.
 
-## Licence
+## Development
 
-MIT
+To try a change, install the extension from a clone as a dev extension. You need Rust installed with rustup, which Zed uses to compile dev extensions, and Zed must be restarted after installing Rust so it finds `cargo`.
+
+1. Uninstall XSpec from the Extensions page if it is installed from the registry.
+2. Clone this repository.
+3. In Zed, run **zed: install dev extension** from the command palette and choose the clone.
+
+After changing the extension, use **Rebuild** on it in Zed's Extensions page. To work on the language server at the same time, build xspec-tools and point the `jar` setting at it; after changing the jar, run **editor: restart language server**.
+
+```sh
+cargo fmt --check
+cargo clippy --release --target wasm32-wasip2 -- -D warnings
+cargo build --release --target wasm32-wasip2    # check that the extension compiles
+```
+
+CI (`.github/workflows/ci.yml`) runs the same on pushes to `main` and on pull requests.
+
+The extension declares the `xml` grammar at the same revision as Zed's XML extension and the XSLT extension. When the XML extension moves to a new revision, update `extension.toml` here too.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

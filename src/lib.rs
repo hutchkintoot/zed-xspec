@@ -208,6 +208,11 @@ impl zed::Extension for XSpecExtension {
             .and_then(|s| s.initialization_options))
     }
 
+    /// The same options as at initialization, on purpose: Zed sends them again with
+    /// `workspace/didChangeConfiguration` when the user changes `initialization_options`, and
+    /// xspec-tools applies them there too (`validateDelayMs`, `loadExtensions`,
+    /// `reportsDirectories`), without a restart. `settings` holds `java`, `jar` and `jvm_args`,
+    /// which only this extension reads.
     fn language_server_workspace_configuration(
         &mut self,
         _id: &LanguageServerId,

@@ -6,7 +6,8 @@ authors = ["hutchkintoot"]
 description = "XSpec tests for XSLT, XQuery and Schematron: validation, completion, navigation into the code under test, failures inline, and run tasks per file or scenario."
 repository = "https://github.com/hutchkintoot/zed-xspec"
 
-# Same grammar and revision as the XML and XSLT extensions.
+# Same grammar name and revision as Zed's XML extension (sweetppro/zed-xml) and the XSLT
+# extension, on purpose: grammars are shared by name, so keep the rev in step with theirs.
 [grammars.xml]
 repository = "https://github.com/tree-sitter-grammars/tree-sitter-xml"
 rev = "5000ae8f22d11fbe93939b05c1e37cf21117162d"

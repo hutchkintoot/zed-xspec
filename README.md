@@ -2,14 +2,14 @@
 
 Write and run [XSpec](https://github.com/xspec/xspec) tests for XSLT, XQuery and Schematron in [Zed](https://zed.dev).
 
-This extension adds the XSpec language to Zed (`.xspec` files), with highlighting, an outline, a language server and run tasks. The work is done by **xspec-tools**, the language server and runner from [xspec-runner-maven-plugin](https://github.com/hutchkintoot/xspec-runner-maven-plugin#editors), which runs the same code as the Maven plugin and the `xspec-runner` command. The extension downloads it from that project's latest release.
+This extension adds the XSpec language to Zed (`.xspec` files), with highlighting, an outline, a language server and run tasks. The language server is **[xspec-tools](https://github.com/hutchkintoot/xspec-tools)**, which checks tests with the same code as the [XSpec runner](https://github.com/hutchkintoot/xspec-runner-maven-plugin)'s Maven plugin and `xspec-runner` command. The extension downloads it from xspec-tools' latest release. The run tasks use the `xspec-runner` command.
 
 The [manual](docs/manual.md) walks through every feature with the sample project in [`examples/`](examples).
 
 ## Requirements
 
 - **Java 21 or newer.** The extension looks at the `java` setting, then `JAVA_HOME`, then `java` on the `PATH`.
-- **For the run tasks**, the small `xspec-runner` launcher on the `PATH` (see [Running tests](#running-tests)). The language server doesn't need it.
+- **For the run tasks**, the `xspec-runner` command on the `PATH` (see [Running tests](#running-tests)). The language server doesn't need it.
 
 ## Install
 
@@ -18,7 +18,7 @@ Until it's in Zed's extension registry, install it as a dev extension. You need 
 1. Clone this repository.
 2. In Zed, run **zed: install dev extension** from the command palette and choose the clone.
 
-The language server needs a release of xspec-runner-maven-plugin with `xspec-tools-VERSION-all.jar` (0.10.0 or later). Before that, or offline on first use, build the jar (`./mvnw -pl lsp -am package -DskipTests` in that project, on Java 21) and point the `jar` setting at it.
+The language server is downloaded from [xspec-tools' releases](https://github.com/hutchkintoot/xspec-tools/releases) the first time Zed opens an XSpec file. Offline on first use, build the jar (`./mvnw package -DskipTests` in a clone of xspec-tools, on Java 21) and point the `jar` setting at it.
 
 ## Settings
 
@@ -66,18 +66,9 @@ The ▶ in the gutter (or **task: spawn**) offers:
 
 Each failed expectation is printed as `path:line:col: failed: …`, which Zed's terminal links to the `x:expect`. When a run ends, the language server also shows its failures in the editor, on their `x:expect`. It reads them from the JUnit reports in `target/xspec-reports/junit`, so runs of `mvn verify` show up the same way.
 
-These tasks run the `xspec-runner` command, so one of these must be on the `PATH`, at version 0.10.0 or later (`xspec-runner --version` tells). Install one only:
+These tasks run the `xspec-runner` command from the XSpec runner's [command-line zip](https://github.com/hutchkintoot/xspec-runner-maven-plugin#command-line), version 0.10.0 or later (`xspec-runner --version` tells). Download `xspec-runner-VERSION.zip` from its [latest release](https://github.com/hutchkintoot/xspec-runner-maven-plugin/releases/latest), unzip it, and put its `bin` folder on the `PATH`, or link `bin/xspec-runner` into `~/.local/bin`. If the command is missing, the task's terminal reports that `xspec-runner` was not found.
 
-- **The launcher**, a small script that runs the jar the extension downloaded, so it follows the extension's updates:
-
-  ```sh
-  curl -fsSL -o /tmp/xspec-runner https://github.com/hutchkintoot/xspec-runner-maven-plugin/releases/latest/download/xspec-runner
-  chmod +x /tmp/xspec-runner
-  mv /tmp/xspec-runner ~/.local/bin/xspec-runner
-  ```
-
-  `~/.local/bin` must be on the `PATH`. The `mv` replaces an older `xspec-runner` there, including a link to a command-line install, without changing what the link pointed to. The launcher works once the extension has downloaded the jar, which happens the first time Zed opens an XSpec file. `XSPEC_TOOLS_JAR` points it at another jar.
-- **Or the [command-line zip](https://github.com/hutchkintoot/xspec-runner-maven-plugin#command-line)**, if you use the runner outside Zed too: unzip it and put its `bin` folder on the `PATH` (or link `bin/xspec-runner` into `~/.local/bin`). It provides `xspec-runner` itself and needs no launcher. With a version older than 0.10.0, running a file works, but running a single scenario fails, and failures are not printed as links.
+**If you installed the launcher** that extension 0.1.0 suggested (a small `xspec-runner` script that ran the downloaded jar): replace it with the command-line zip. From extension 0.2.0 the downloaded jar, xspec-tools 0.12.0 or later, is only the language server, so the launcher prints a usage message instead of running tests. Remove it with `rm ~/.local/bin/xspec-runner` (if that is where you put it), then install the zip as above.
 
 The tasks run in the worktree's root, which the runner takes as the project folder. To run with other options (coverage, catalogs, an initializer), add a task of your own to `.zed/tasks.json`, for example:
 

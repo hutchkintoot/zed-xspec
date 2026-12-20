@@ -152,6 +152,65 @@ llama.cpp connection errors.
 Running tasks writes `examples/target/` (gitignored). `git status` should show nothing else. Close the window with
 `$Z close` only if the user doesn't want to look at it. Leaving it open is fine.
 
+## 6. Capture the LSP traffic
+
+When Zed shows something the server doesn't seem to say, record what Zed sends
+and what the server answers. Zed's own **dev: open language server logs** has the
+RPC view behind a dropdown that keys can't reach, and opening it once left the
+window not redrawing at all. Use a logging `java` instead: both extensions read
+`lsp.<server>.settings.java` per project, so a temporary `.zed/settings.json` in the
+opened folder changes only that project, not the user's settings.
+
+1. Write the wrapper in the scratchpad:
+
+   ```bash
+   L=$SCRATCH/lsplog; mkdir -p $L; : > $L/in.log; : > $L/out.log
+   cat > $L/java-tee.sh <<EOF
+   #!/bin/bash
+   tee -a $L/in.log | /usr/bin/java "\$@" | tee -a $L/out.log
+   EOF
+   chmod +x $L/java-tee.sh
+   ```
+
+2. Point the project at it. The server is `xspec-ls`, or `xslt-ls` for the XSLT
+   extension. **If the folder already has a `.zed/settings.json`, stop and ask the
+   user**: don't overwrite or merge into it.
+
+   ```bash
+   P=examples/.zed/settings.json; [ -e $P ] && echo "exists: ask first"
+   mkdir -p examples/.zed
+   printf '{ "lsp": { "xspec-ls": { "settings": { "java": "%s" } } } }\n' $L/java-tee.sh > $P
+   ```
+
+3. Zed doesn't restart a running server when settings change. Close the test
+   window and open a new one (`$Z close`, `$Z open …`). Check the log line
+   `starting language server process. binary path: ".../java-tee.sh"`.
+4. Note where the logs end, do the steps, then decode only what came after:
+
+   ```bash
+   wc -c < $L/in.log > $L/in.mark; wc -c < $L/out.log > $L/out.mark
+   # … the steps …
+   python3 -I .claude/skills/run-in-zed/lsp-decode.py $L --line 8
+   ```
+
+   It prints each `didChange` (with line 8 of the text: the servers get the whole
+   text each time), each request with a position, and the answers:
+
+   ```
+   didChange v4: line 8 = '                  <xsl:output method="text" i'
+   textDocument/completion id 7 at line 8, character 29, context {'triggerKind': 1}
+   answer to 7 (textDocument/completion): 19: ['xsl:import', 'xsl:include', …]
+   ```
+
+   `--all` adds every other message.
+5. Clean up: delete the `settings.json` you wrote, close the window, and check
+   `git status` in that repo. The wrapper and logs stay in the scratchpad.
+
+To ask the server directly, without Zed, write a small LSP client in the
+scratchpad: start `java -jar JAR lsp` in the project folder, send `initialize`,
+`initialized` and `didOpen`, then a `didChange` with the whole text and a request
+at a position. That separates what the server answers from what Zed shows.
+
 ## Pitfalls
 
 - Hyprland 0.57 with a Lua config rejects `hyprctl dispatch focuswindow …` and

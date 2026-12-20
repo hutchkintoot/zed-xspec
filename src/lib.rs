@@ -1,8 +1,7 @@
-//! Zed extension for XSpec. The work is done by xspec-tools, the language server and runner from
-//! <https://github.com/hutchkintoot/xspec-runner-maven-plugin>: `java -jar xspec-tools.jar lsp` is
-//! the language server. The jar is downloaded from the latest release unless
-//! `lsp.xspec-ls.settings.jar` points at one. The run tasks use the `xspec-runner` launcher, which
-//! finds the jar downloaded here.
+//! Zed extension for XSpec. The work is done by xspec-tools, the XSpec language server from
+//! <https://github.com/hutchkintoot/xspec-tools>: `java -jar xspec-tools.jar lsp`. The jar is
+//! downloaded from the latest release unless `lsp.xspec-ls.settings.jar` points at one. The run
+//! tasks use the `xspec-runner` command, from the XSpec runner's command-line zip.
 
 use std::fs;
 
@@ -12,9 +11,8 @@ use zed_extension_api::{
 };
 
 const SERVER_ID: &str = "xspec-ls";
-const SERVER_REPO: &str = "hutchkintoot/xspec-runner-maven-plugin";
-/// Downloaded jars are stored as `xspec-tools-VERSION.jar` in the extension's working folder,
-/// where the `xspec-runner` launcher looks for them.
+const SERVER_REPO: &str = "hutchkintoot/xspec-tools";
+/// Downloaded jars are stored as `xspec-tools-VERSION.jar` in the extension's working folder.
 const JAR_PREFIX: &str = "xspec-tools-";
 
 #[derive(Default)]

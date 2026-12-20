@@ -1,6 +1,6 @@
 id = "xspec"
 name = "XSpec"
-version = "0.1.0"
+version = "0.2.0"
 schema_version = 1
 authors = ["hutchkintoot"]
 description = "XSpec tests for XSLT, XQuery and Schematron: validation, completion, navigation into the code under test, failures inline, and run tasks per file or scenario."

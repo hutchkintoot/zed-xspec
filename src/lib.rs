@@ -4,6 +4,8 @@
 //! tasks use the `xspec-runner` command. Its launcher, which the user installs, runs the XSpec
 //! runner's command-line zip that is downloaded and unpacked here.
 
+mod check;
+
 use std::fs;
 
 use zed_extension_api::{
@@ -63,24 +65,29 @@ impl XSpecExtension {
             }
         };
 
-        let java = settings
+        let (java, source) = settings
             .as_ref()
             .and_then(|s| s.binary.as_ref())
             .and_then(|b| b.path.clone())
-            .or_else(|| get("java"))
-            .map(expand)
+            .map(|p| (expand(p), "lsp.xspec-ls.binary.path"))
+            .or_else(|| get("java").map(|p| (expand(p), "lsp.xspec-ls.settings.java")))
             .or_else(|| {
                 env.iter()
                     .find(|(k, _)| k == "JAVA_HOME")
-                    .map(|(_, v)| format!("{v}/bin/java"))
+                    .map(|(_, v)| (format!("{v}/bin/java"), "JAVA_HOME"))
             })
-            .or_else(|| worktree.which("java"))
+            .or_else(|| worktree.which("java").map(|p| (p, "the PATH")))
             .ok_or_else(|| {
                 "Java 21 or newer was not found. Install it, or set lsp.xspec-ls.settings.java to the java binary."
                     .to_string()
             })?;
+        check::java(&java, source, &env)?;
         let jar = match get("jar") {
-            Some(j) => expand(j),
+            Some(j) => {
+                let jar = in_project(expand(j), &worktree.root_path());
+                check::jar(&java, &jar, &env)?;
+                jar
+            }
             None => self.server_jar(id)?,
         };
 
@@ -218,6 +225,17 @@ impl XSpecExtension {
     }
 }
 
+/// The server runs in the project folder, so that is what a relative path starts from. The check
+/// runs elsewhere and needs it in full.
+fn in_project(path: String, root: &str) -> String {
+    let absolute = path.starts_with(['/', '\\']) || path.get(1..2) == Some(":");
+    if absolute {
+        path
+    } else {
+        format!("{root}/{path}")
+    }
+}
+
 /// What was downloaded earlier as `PREFIX VERSION SUFFIX`, oldest version first.
 fn downloaded(prefix: &str, suffix: &str) -> Vec<String> {
     let mut found: Vec<(Vec<u64>, String)> = fs::read_dir(".")
@@ -285,3 +303,15 @@ impl zed::Extension for XSpecExtension {
 }
 
 zed::register_extension!(XSpecExtension);
+
+#[cfg(test)]
+mod tests {
+    use super::in_project;
+
+    #[test]
+    fn relative_jars_are_in_the_project() {
+        assert_eq!(in_project("lib/a.jar".into(), "/p"), "/p/lib/a.jar");
+        assert_eq!(in_project("/lib/a.jar".into(), "/p"), "/lib/a.jar");
+        assert_eq!(in_project("C:\\a.jar".into(), "/p"), "C:\\a.jar");
+    }
+}

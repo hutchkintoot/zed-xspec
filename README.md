@@ -8,7 +8,7 @@ The [manual](docs/manual.md) walks through every feature with screenshots, using
 
 ## Requirements
 
-- **Java 21 or newer.** The extension looks at the `java` setting, then `JAVA_HOME`, then `java` on the `PATH`.
+- **Java 21 or newer.** The extension looks at the `java` setting, then `JAVA_HOME`, then `java` on the `PATH`. If the one it finds is too old or doesn't start, Zed's status bar says that the server failed; click the message to see which Java it was and what to change.
 - **For the run tasks**, the `xspec-runner` launcher on the `PATH`, installed once (see [Running tests](#running-tests)). The language server doesn't need it.
 
 ## Install
@@ -38,7 +38,9 @@ All optional, in Zed's `settings.json`:
 }
 ```
 
-- **`jar`** uses a local xspec-tools jar instead of downloading one.
+After changing `java`, `jar` or `jvm_args`, run **editor: restart language server** from an open `.xspec` file. It only restarts the servers of the file you are in, so it does nothing for XSpec from `settings.json`.
+
+- **`jar`** uses a local xspec-tools jar (`xspec-tools-VERSION-all.jar`) instead of downloading one. A relative path starts from the project folder.
 - **`jvm_args`** replaces the default JVM options, `-Xss8m -XX:+UseSerialGC`.
 - **`validateDelayMs`** is how long the language server waits after a change before validating against XSpec's schema.
 - **`loadExtensions`** lets the language server run the project's Saxon initializer when it compiles the tests, so tests of stylesheets that call Java extension functions compile. It is off by default because that runs the project's own code as soon as you open one of its XSpec files: turn it on only for projects you trust. The initializer and its class path are read from `.zed/xslt.json`, as the [XSLT extension](https://github.com/hutchkintoot/zed-xslt) does.
@@ -122,6 +124,7 @@ After changing the extension, use **Rebuild** on it in Zed's Extensions page. To
 ```sh
 cargo fmt --check
 cargo clippy --release --target wasm32-wasip2 -- -D warnings
+cargo test
 cargo build --release --target wasm32-wasip2    # check that the extension compiles
 ```
 

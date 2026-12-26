@@ -19,3 +19,14 @@ languages = ["XSpec"]
 
 [language_servers.xspec-ls.language_ids]
 XSpec = "xspec"
+
+# To check java and the jar from the settings before starting the language server (src/check.rs).
+[[capabilities]]
+kind = "process:exec"
+command = "*"
+args = ["-version"]
+
+[[capabilities]]
+kind = "process:exec"
+command = "*"
+args = ["-jar", "*", "--version"]

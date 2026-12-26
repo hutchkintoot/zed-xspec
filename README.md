@@ -59,9 +59,23 @@ The ▶ in the gutter (or **task: spawn**) offers:
 
 - **XSpec: run FILE**, next to `x:description`: runs the file's tests.
 - **XSpec: run the scenario at FILE:LINE**, next to each `x:scenario`: runs that scenario only. The file's other scenarios are reported as pending.
-- **XSpec: run all tests** (from **task: spawn**): runs every test in `src/test/xspec`, with the Maven plugin's defaults, as `mvn verify` does. For tests in another folder, add a task that names it (`"args": ["tests"]`).
+- **XSpec: run all tests** (from **task: spawn**): runs every test in the project's test folder, in `src/test/xspec`, or else in the whole project.
+- **XSpec: set up this project** (from **task: spawn**, with an XSpec file open): see [Setting up a project](#setting-up-a-project).
 
 Each failed expectation is printed as `path:line:col: failed: …`, which Zed's terminal links to the `x:expect`. When a run ends, the language server also shows its failures in the editor, on their `x:expect`. It reads them from the JUnit reports in `target/xspec-reports/junit`, so runs of `mvn verify` show up the same way.
+
+### Setting up a project
+
+A project with its tests in `src/test/xspec`, and no XML catalogs or Java extensions, needs no setup. For another one, open one of its XSpec files and run **XSpec: set up this project** from **task: spawn**. It looks for the test folder, the catalogs and the Saxon initializers, in the `pom.xml` that runs the tests if there is one, shows what it found, and writes it to `.zed/xslt.json` when you agree:
+
+```json
+{
+  "xspec": { "tests": "xspec" },
+  "catalogs": ["catalog.xml"]
+}
+```
+
+The run tasks and the language server both read that file, so they resolve the same catalogs. The [runner's README](https://github.com/hutchkintoot/xspec-runner#project-file) describes the format. This needs xspec-runner 0.13.0 or later.
 
 ### Installing the launcher
 

@@ -5,6 +5,7 @@
 //! runner's command-line zip that is downloaded and unpacked here.
 
 mod check;
+mod options;
 
 use std::fs;
 
@@ -225,6 +226,14 @@ impl XSpecExtension {
     }
 }
 
+/// The options for the server, from the user's and the project's settings.
+fn server_options(worktree: &Worktree) -> serde_json::Value {
+    let (settings, initialization_options) = LspSettings::for_worktree(SERVER_ID, worktree)
+        .map(|s| (s.settings, s.initialization_options))
+        .unwrap_or_default();
+    options::for_server(settings, initialization_options)
+}
+
 /// The server runs in the project folder, so that is what a relative path starts from. The check
 /// runs elsewhere and needs it in full.
 fn in_project(path: String, root: &str) -> String {
@@ -281,24 +290,19 @@ impl zed::Extension for XSpecExtension {
         _id: &LanguageServerId,
         worktree: &Worktree,
     ) -> Result<Option<serde_json::Value>, String> {
-        Ok(LspSettings::for_worktree(SERVER_ID, worktree)
-            .ok()
-            .and_then(|s| s.initialization_options))
+        Ok(Some(server_options(worktree)))
     }
 
     /// The same options as at initialization, on purpose: Zed sends them again with
-    /// `workspace/didChangeConfiguration` when the user changes `initialization_options`, and
-    /// xspec-tools applies them there too (`validateDelayMs`, `loadExtensions`,
-    /// `reportsDirectories`), without a restart. `settings` holds `java`, `jar` and `jvm_args`,
-    /// which only this extension reads.
+    /// `workspace/didChangeConfiguration` when the user changes the settings, and xspec-tools
+    /// applies them there too, without a restart. A change of `java`, `jar` or `jvm_args`, which
+    /// only this extension reads, does need one.
     fn language_server_workspace_configuration(
         &mut self,
         _id: &LanguageServerId,
         worktree: &Worktree,
     ) -> Result<Option<serde_json::Value>, String> {
-        Ok(LspSettings::for_worktree(SERVER_ID, worktree)
-            .ok()
-            .and_then(|s| s.initialization_options))
+        Ok(Some(server_options(worktree)))
     }
 }
 

@@ -27,9 +27,7 @@ All optional, in Zed's `settings.json`:
     "settings": {
       "java": "/usr/lib/jvm/java-21-openjdk/bin/java",
       "jar": "~/.local/share/xspec-tools/xspec-tools.jar",
-      "jvm_args": ["-Xss8m", "-Xmx1g"]
-    },
-    "initialization_options": {
+      "jvm_args": ["-Xss8m", "-Xmx1g"],
       "validateDelayMs": 300,
       "loadExtensions": false,
       "reportsDirectories": []
@@ -45,6 +43,8 @@ After changing `java`, `jar` or `jvm_args`, run **editor: restart language serve
 - **`validateDelayMs`** is how long the language server waits after a change before validating against XSpec's schema.
 - **`loadExtensions`** lets the language server run the project's Saxon initializer when it compiles the tests, so tests of stylesheets that call Java extension functions compile. It is off by default because that runs the project's own code as soon as you open one of its XSpec files: turn it on only for projects you trust. The initializer and its class path are read from `.zed/xslt.json`, as the [XSLT extension](https://github.com/hutchkintoot/zed-xslt) does.
 - **`reportsDirectories`** lists more reports folders to read run results from, when the runner writes them elsewhere than `target/xspec-reports` (its `-o` option, or the plugin's `reportsDirectory`).
+
+A name that isn't one of these has no effect, and Zed shows a message about it when the language server starts or the settings change. Until 0.3.0, `validateDelayMs`, `loadExtensions` and `reportsDirectories` had to be under `initialization_options` instead of `settings`. That still works; if an option is in both, the one in `settings` counts.
 
 ## Editing
 

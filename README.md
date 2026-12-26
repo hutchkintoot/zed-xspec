@@ -2,14 +2,14 @@
 
 Write and run [XSpec](https://github.com/xspec/xspec) tests for XSLT, XQuery and Schematron in [Zed](https://zed.dev).
 
-This extension adds the XSpec language to Zed (`.xspec` files), with highlighting, an outline, a language server and run tasks. The language server is **[xspec-tools](https://github.com/hutchkintoot/xspec-tools)**, which checks tests with the same code as the [XSpec runner](https://github.com/hutchkintoot/xspec-runner)'s Maven plugin and `xspec-runner` command. The extension downloads it from xspec-tools' latest release. The run tasks use the `xspec-runner` command.
+This extension adds the XSpec language to Zed (`.xspec` files), with highlighting, an outline, a language server and run tasks. The language server is **[xspec-tools](https://github.com/hutchkintoot/xspec-tools)**, which checks tests with the same code as the [XSpec runner](https://github.com/hutchkintoot/xspec-runner)'s Maven plugin and `xspec-runner` command. The extension downloads it from xspec-tools' latest release, and the runner that the run tasks use from its own.
 
 The [manual](docs/manual.md) walks through every feature with screenshots, using the sample project in [`examples/`](examples).
 
 ## Requirements
 
 - **Java 21 or newer.** The extension looks at the `java` setting, then `JAVA_HOME`, then `java` on the `PATH`.
-- **For the run tasks**, the `xspec-runner` command on the `PATH` (see [Running tests](#running-tests)). The language server doesn't need it.
+- **For the run tasks**, the `xspec-runner` launcher on the `PATH`, installed once (see [Running tests](#running-tests)). The language server doesn't need it.
 
 ## Install
 
@@ -63,9 +63,22 @@ The ▶ in the gutter (or **task: spawn**) offers:
 
 Each failed expectation is printed as `path:line:col: failed: …`, which Zed's terminal links to the `x:expect`. When a run ends, the language server also shows its failures in the editor, on their `x:expect`. It reads them from the JUnit reports in `target/xspec-reports/junit`, so runs of `mvn verify` show up the same way.
 
-These tasks run the `xspec-runner` command from the XSpec runner's [command-line zip](https://github.com/hutchkintoot/xspec-runner#command-line), version 0.10.0 or later (`xspec-runner --version` tells). Download `xspec-runner-VERSION.zip` from its [latest release](https://github.com/hutchkintoot/xspec-runner/releases/latest), unzip it, and put its `bin` folder on the `PATH`, or link `bin/xspec-runner` into `~/.local/bin`. If the command is missing, the task's terminal reports that `xspec-runner` was not found.
+### Installing the launcher
 
-**If you installed the launcher** that extension 0.1.0 suggested (a small `xspec-runner` script that ran the downloaded jar): replace it with the command-line zip. From extension 0.2.0 the downloaded jar, xspec-tools 0.12.0 or later, is only the language server, so the launcher prints a usage message instead of running tests. Remove it with `rm ~/.local/bin/xspec-runner` (if that is where you put it), then install the zip as above.
+These tasks run the `xspec-runner` command. The extension downloads the [XSpec runner](https://github.com/hutchkintoot/xspec-runner#command-line) and keeps it up to date, but an extension can't put a command on the `PATH`. On Linux and macOS, install its launcher once:
+
+```sh
+mkdir -p ~/.local/bin
+rm -f ~/.local/bin/xspec-runner
+curl -fsSL -o ~/.local/bin/xspec-runner https://github.com/hutchkintoot/xspec-runner/releases/latest/download/xspec-runner
+chmod +x ~/.local/bin/xspec-runner
+xspec-runner --version
+```
+
+- `~/.local/bin` must be on the `PATH`. If the command is missing, the task's terminal reports that `xspec-runner` was not found.
+- The runner is downloaded the first time Zed opens an XSpec file, and updated when Zed has been restarted. The launcher runs the highest version it finds, also among zips you unpacked in `~/.local/share/xspec-runner/`.
+- **If you already have an `xspec-runner`**, from the command-line zip or the launcher that extension 0.1.0 suggested, the commands above replace it. The `rm` matters: if it is a link, `curl` would overwrite the file it points to.
+- **On Windows**, there is no launcher: download `xspec-runner-VERSION.zip` from the [latest release](https://github.com/hutchkintoot/xspec-runner/releases/latest), unzip it and put its `bin` folder on the `PATH`.
 
 The tasks run in the worktree's root, which the runner takes as the project folder. To run with other options (coverage, catalogs, an initializer), add a task of your own to `.zed/tasks.json`, for example:
 

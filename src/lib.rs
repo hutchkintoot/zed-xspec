@@ -1,7 +1,8 @@
 //! Zed extension for XSpec. The work is done by xspec-tools, the XSpec language server from
 //! <https://github.com/hutchkintoot/xspec-tools>: `java -jar xspec-tools.jar lsp`. The jar is
 //! downloaded from the latest release unless `lsp.xspec-ls.settings.jar` points at one. The run
-//! tasks use the `xspec-runner` command, from the XSpec runner's command-line zip.
+//! tasks use the `xspec-runner` command. Its launcher, which the user installs, runs the XSpec
+//! runner's command-line zip that is downloaded and unpacked here.
 
 use std::fs;
 
@@ -14,11 +15,19 @@ const SERVER_ID: &str = "xspec-ls";
 const SERVER_REPO: &str = "hutchkintoot/xspec-tools";
 /// Downloaded jars are stored as `xspec-tools-VERSION.jar` in the extension's working folder.
 const JAR_PREFIX: &str = "xspec-tools-";
+const RUNNER_REPO: &str = "hutchkintoot/xspec-runner";
+/// The runner's zip is unpacked in `xspec-runner-VERSION/`, itself holding a folder of that name.
+/// The runner's launcher looks for these folders: keep the names in step with it.
+const RUNNER_PREFIX: &str = "xspec-runner-";
+/// The name while unpacking, which the launcher does not look for.
+const UNPACKING_PREFIX: &str = "unpacking-";
 
 #[derive(Default)]
 struct XSpecExtension {
     /// The downloaded jar, once found or fetched in this session.
     cached_jar: Option<String>,
+    /// Whether the runner was looked for in this session, found or not.
+    runner_checked: bool,
 }
 
 /// The command line that starts the jar: java, its options, and the jar.
@@ -104,7 +113,7 @@ impl XSpecExtension {
         status(LanguageServerInstallationStatus::CheckingForUpdate);
         let jar = match Self::download_latest(&status) {
             Ok(jar) => jar,
-            Err(e) => match Self::downloaded_jars().pop() {
+            Err(e) => match downloaded(JAR_PREFIX, ".jar").pop() {
                 Some(jar) => jar,
                 None => {
                     let msg = format!(
@@ -149,7 +158,7 @@ impl XSpecExtension {
             status(LanguageServerInstallationStatus::Downloading);
             zed::download_file(&asset.download_url, &jar, DownloadedFileType::Uncompressed)
                 .map_err(|e| format!("downloading {asset_name}: {e}"))?;
-            for old in Self::downloaded_jars() {
+            for old in downloaded(JAR_PREFIX, ".jar") {
                 if old != jar {
                     fs::remove_file(&old).ok();
                 }
@@ -158,25 +167,75 @@ impl XSpecExtension {
         Ok(jar)
     }
 
-    /// Jars downloaded earlier, oldest version first.
-    fn downloaded_jars() -> Vec<String> {
-        let mut jars: Vec<(Vec<u64>, String)> = fs::read_dir(".")
-            .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| e.file_name().into_string().ok())
-            .filter_map(|name| {
-                let version = name.strip_prefix(JAR_PREFIX)?.strip_suffix(".jar")?;
-                let key = version
-                    .split(['.', '-'])
-                    .map(|p| p.parse().unwrap_or(0))
-                    .collect();
-                Some((key, name))
-            })
-            .collect();
-        jars.sort();
-        jars.into_iter().map(|(_, name)| name).collect()
+    /// Downloads the latest XSpec runner for the run tasks, once per session. The language server
+    /// does not need it, so a failure is only logged: the version downloaded earlier stays.
+    fn update_runner(&mut self, id: &LanguageServerId) {
+        if self.runner_checked {
+            return;
+        }
+        self.runner_checked = true;
+        let status = |s: LanguageServerInstallationStatus| {
+            zed::set_language_server_installation_status(id, &s)
+        };
+        if let Err(e) = Self::download_runner(&status) {
+            eprintln!("could not update the XSpec runner from github.com/{RUNNER_REPO}: {e}");
+        }
+        status(LanguageServerInstallationStatus::None);
     }
+
+    fn download_runner(status: &dyn Fn(LanguageServerInstallationStatus)) -> Result<(), String> {
+        let release = zed::latest_github_release(
+            RUNNER_REPO,
+            GithubReleaseOptions {
+                require_assets: true,
+                pre_release: false,
+            },
+        )?;
+        let version = release.version.trim_start_matches('v');
+        let folder = format!("{RUNNER_PREFIX}{version}");
+        if fs::metadata(&folder).is_ok_and(|m| m.is_dir()) {
+            return Ok(());
+        }
+        let asset_name = format!("{folder}.zip");
+        let asset = release
+            .assets
+            .iter()
+            .find(|a| a.name == asset_name)
+            .ok_or_else(|| format!("release {} has no {asset_name}", release.version))?;
+        status(LanguageServerInstallationStatus::Downloading);
+        // Unpacked under another name first, so that a run never gets half a runner.
+        let unpacking = format!("{UNPACKING_PREFIX}{folder}");
+        fs::remove_dir_all(&unpacking).ok();
+        zed::download_file(&asset.download_url, &unpacking, DownloadedFileType::Zip)
+            .map_err(|e| format!("downloading {asset_name}: {e}"))?;
+        fs::rename(&unpacking, &folder).map_err(|e| format!("renaming {unpacking}: {e}"))?;
+        for old in downloaded(RUNNER_PREFIX, "") {
+            if old != folder {
+                fs::remove_dir_all(&old).ok();
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What was downloaded earlier as `PREFIX VERSION SUFFIX`, oldest version first.
+fn downloaded(prefix: &str, suffix: &str) -> Vec<String> {
+    let mut found: Vec<(Vec<u64>, String)> = fs::read_dir(".")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter_map(|name| {
+            let version = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
+            let key = version
+                .split(['.', '-'])
+                .map(|p| p.parse().unwrap_or(0))
+                .collect();
+            Some((key, name))
+        })
+        .collect();
+    found.sort();
+    found.into_iter().map(|(_, name)| name).collect()
 }
 
 impl zed::Extension for XSpecExtension {
@@ -190,6 +249,7 @@ impl zed::Extension for XSpecExtension {
         worktree: &Worktree,
     ) -> Result<zed::Command, String> {
         let mut l = self.launch(worktree, id)?;
+        self.update_runner(id);
         l.args.push("lsp".into());
         Ok(zed::Command {
             command: l.java,
